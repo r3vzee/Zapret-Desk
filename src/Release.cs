@@ -161,43 +161,7 @@ internal class Vault {
         return Directory.GetFiles(Path.Combine(dest,"profiles"),"general*.txt").Select(p=>Path.GetFileNameWithoutExtension(p))
             .OrderBy(n=>Regex.Replace(n,@"\d+",m=>m.Value.PadLeft(3,'0')),StringComparer.Ordinal).ToArray();
     }
-    internal const string VoiceName="Discord Voice";
-    internal const string MobileName="МегаФон • Discord";
-    // Flowseal 2.0.0 registers these small templates in blobs.lua.
-    // Match only the initial Discord discovery, not generic STUN or ongoing media.
-    const string MobileVoice="--name=\"Discord Voice\" --filter-udp=19294-19344,50000-50100 "+
-        "--filter-l7=discord --out-range=-n3 --payload=discord_ip_discovery "+
-        "--lua-desync=fake:blob=stun:repeats=1 --lua-desync=fake:blob=stun2:repeats=1";
-    internal static bool ManualOnly(string name) {return name==VoiceName || name==MobileName;}
-    const string VoiceBase="general (ALT6)", VoiceSource="general (ALT12)";
-    internal static string[] MenuProfiles(string dest) {
-        var names=Profiles(dest);
-        if(!Path.GetFileName(dest).StartsWith("2.0.0_",StringComparison.Ordinal))return names;
-        var local=new List<string>();
-        if(names.Contains(VoiceBase) && File.Exists(Path.Combine(dest,"bin/stun.bin")) &&
-            File.Exists(Path.Combine(dest,"bin/stun2.bin")))local.Add(MobileName);
-        if(names.Contains(VoiceBase) && names.Contains(VoiceSource))local.Add(VoiceName);
-        return names.Take(1).Concat(local).Concat(names.Skip(1)).ToArray();
-    }
-    static Match VoiceSection(string args) {
-        var sections=Regex.Matches(args,@"(?<!\S)--name=""Discord Voice""\s+.*?(?=\s+--new(?:\s|$))");
-        Release.Require(sections.Count==1 && sections[0].Value.Contains("--filter-udp=19294-19344,50000-50100 ") &&
-            sections[0].Value.Contains("--filter-l7=discord,stun ") && !sections[0].Value.Contains("--name=\"Discord Media\""),
-            "Несовместимый блок Discord Voice.");
-        return sections[0];
-    }
     internal static string Arguments(string dest,string name,bool youtube) {
-        if(ManualOnly(name)) {
-            Release.Require(MenuProfiles(dest).Contains(name),"Нет компонентов для профиля "+name+" в Flowseal 2.0.0.");
-            bool mobile=name==MobileName;
-            // Both local profiles must use identical rules outside Discord Voice.
-            string original=Arguments(dest,VoiceBase,youtube);
-            var old=VoiceSection(original);
-            string voice=mobile?MobileVoice:VoiceSection(Arguments(dest,VoiceSource,youtube)).Value;
-            string mixed=original.Remove(old.Index,old.Length).Insert(old.Index,voice);
-            Release.Require(mixed.Length<30000,"Слишком длинный профиль "+name+".");
-            return mixed;
-        }
         Release.Require(Profiles(dest).Contains(name),"Профиль не найден");
         var data=File.ReadAllText(Path.Combine(dest,"profiles/"+name+".txt"));
         var m=Regex.Match(data,@"(?im)^start [^\r\n]*?""%BIN%winws2\.exe""\s+");

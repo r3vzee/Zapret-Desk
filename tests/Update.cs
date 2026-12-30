@@ -3,28 +3,8 @@ using System.IO;
 using System.IO.Compression;
 using System.Net;
 using System.Threading;
-using System.Linq;
-using System.Text.RegularExpressions;
 using Desk;
 class Update {
-    static void CheckVoiceProfiles(string folder) {
-        var menu=Vault.MenuProfiles(folder);
-        var local=new[]{Vault.VoiceName,Vault.MobileName};
-        if(!menu.Where(Vault.ManualOnly).OrderBy(n=>n).SequenceEqual(local.OrderBy(n=>n)))
-            throw new Exception("Unexpected manual profiles");
-        var block=new Regex(@"--name=""Discord Voice""\s+.*?(?=\s+--new\b)");
-        foreach(bool ws in new[]{false,true}) {
-            string baseline=Vault.Arguments(folder,"general (ALT6)",ws);
-            var rules=new System.Collections.Generic.HashSet<string>();
-            foreach(string name in local) {
-                string args=Vault.Arguments(folder,name,ws);
-                if(block.Matches(args).Count!=1 || !rules.Add(block.Match(args).Value) ||
-                   block.Replace(args,"")!=block.Replace(baseline,""))
-                    throw new Exception("Voice profile mismatch: "+name+" WS="+ws);
-            }
-        }
-        Console.WriteLine("OK distinct manual voice rules, unchanged ALT6 outside voice (WS on/off)");
-    }
     static void Reject(Action a) {
         try {a();} catch(InvalidDataException e) {Console.WriteLine("OK blocked: "+e.Message); return;}
         throw new Exception("Test failed: not blocked");
@@ -37,7 +17,14 @@ class Update {
         Console.WriteLine(r.Tag+" "+r.Zip.digest);
         var b=Release.Checked(r.Zip,40000000,ct);
         var first=r.Extract(v,b,ct);
-        if(r.Tag=="2.0.0")CheckVoiceProfiles(v.Dir(first));
+        var profiles=Vault.Profiles(v.Dir(first));
+        if(r.Tag=="2.0.0" && profiles.Length!=24)throw new Exception("Unexpected profile count");
+        foreach(var name in profiles) {
+            if(!name.StartsWith("general",StringComparison.Ordinal))throw new Exception("Unexpected profile");
+            Vault.Arguments(v.Dir(first),name,false);
+            Vault.Arguments(v.Dir(first),name,true);
+        }
+        Console.WriteLine("OK "+profiles.Length+" upstream profiles, WS off/on");
         Console.WriteLine("Verified "+first);
         var next=r.Extract(v,b,ct);
         if(next==first || v.Active!=next || v.Previous!=first) throw new Exception("Switch");

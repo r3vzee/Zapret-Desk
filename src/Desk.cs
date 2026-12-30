@@ -415,7 +415,7 @@ internal sealed class Window:Form {
         if(OtherCore()){Note("Остановите другой winws перед подбором.");return;}
         int mode=goal.SelectedIndex;
         Uri[] targets=Rating.Targets(mode);
-        var names=profiles.Items.Cast<string>().Where(n=>!Vault.ManualOnly(n)).ToArray();
+        var names=profiles.Items.Cast<string>().ToArray();
         if(!Ask(goal.Text+"  /  Flowseal "+vault.Version+"\r\n\r\nПеребрать "+names.Length+" профилей и проверить по два раза каждый адрес?\r\n"+
             string.Join("\r\n",targets.Select(u=>u.AbsoluteUri))+
             "\r\n\r\nБудут запущены winws2 и Lua с перехватом трафика. WinDivert может установить и загрузить драйвер. Проверка может занять несколько минут. Для запуска победителя потребуется отдельное подтверждение."))return;
@@ -471,13 +471,11 @@ internal sealed class Window:Form {
         stop=B(hero,"stop","■   Остановить",191,145,150,43,Stop,3);
         var c=Box(p,0,230,508,203);
         L(c,"Профиль Flowseal",24,15,395,34,21,true);
-        var hint=L(c,"Стратегия применяется при запуске ядра",24,51,450,23,14,false,Theme.Muted);
+        L(c,"Стратегия применяется при запуске ядра",24,51,450,23,14,false,Theme.Muted);
         profiles=Add(c,new ComboBox{Name="profiles",AccessibleName="Профиль",DropDownStyle=ComboBoxStyle.DropDownList,
             FlatStyle=FlatStyle.Flat,Font=Face(17,true),BackColor=Theme.Paper,MaxDropDownItems=10,IntegralHeight=false,DropDownHeight=260},25,89,456,34);
         ws=Add(c,new CheckBox{BackColor=Color.White,Text="YouTube WS    /    ws-disorder",Font=Face(14,false),ForeColor=Theme.Ink},26,141,435,36);
         profiles.SelectedIndexChanged+=delegate{
-            hint.Text=Selected==Vault.MobileName?"ALT6   •   Экспериментальный режим голоса Discord":
-                Selected==Vault.VoiceName?"Локальный профиль   •   ALT6 с голосовым режимом ALT12":"Стратегия применяется при запуске ядра";
             Save();
         };ws.CheckedChanged+=delegate{Save();};
         MakePicker(p); }     void MakeChecks() {
@@ -534,7 +532,7 @@ internal sealed class Window:Form {
         try {
             profiles.Items.Clear();
             if(vault.Active!="") {
-                var names=Vault.MenuProfiles(vault.Dir(vault.Active));
+                var names=Vault.Profiles(vault.Dir(vault.Active));
                 profiles.Items.AddRange(names);
                 if(names.Length!=0) profiles.SelectedItem=names.Contains(wanted)?wanted:names[0];
             }
